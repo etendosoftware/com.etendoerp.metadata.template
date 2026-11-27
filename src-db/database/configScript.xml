@@ -479,6 +479,19 @@ return { ACCOUNTS_PARAM, AMOUNT_PARAM, AMOUNT_COLUMN, state, sumAccountAmount };
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="281FFDFAB31C4394A2EAA73A6F9F3A3F">
+      <oldValue/>
+      <newValue><![CDATA[// Classic OB.Costing.MatchFromInvoiceAmtSelectionChange: a matched landed cost cannot be deselected.
+const matchFromInvoiceSelectionChange = (grid, record, state) => {
+  if (!state && record.matched) {
+    grid.selectRecord(grid.getRecordIndex(record));
+  }
+};
+
+return {
+  matchFromInvoiceSelectionChange
+};]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="2ECF46DAAEEB486EAF79D3594D50DE5F">
       <oldValue/>
       <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
@@ -932,6 +945,32 @@ return {};]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="7372662B059D4E01A80E5599B500A2D2">
+      <oldValue/>
+      <newValue><![CDATA[const DOUBTFUL_DEBT_AMOUNT = 'doubtfulDebtAmount';
+const HUNDRED = '100';
+
+const bd = (value) => new BigDecimal(String(value));
+
+// Classic OB.APRM.selectDoubtfulDebtPickAndEdit: a selected invoice takes the percentage of the run of
+// its outstanding amount as doubtful debt, rounded to the currency precision; a deselected one, zero.
+const doubtfulDebtSelectionChange = (grid, view, record, state) => {
+  const rowIndex = grid.getRecordIndex(record);
+  if (!state) {
+    grid.setEditValue(rowIndex, DOUBTFUL_DEBT_AMOUNT, 0);
+    return;
+  }
+  const percentage = view.parentWindow.activeView.getContextInfo(false, true, true, true).inppercentage;
+  const amount = bd(record.outstandingamt)
+    .multiply(bd(percentage))
+    .divide(bd(HUNDRED), record['currency$standardPrecision'], BigDecimal.prototype.ROUND_HALF_UP);
+  grid.setEditValue(rowIndex, DOUBTFUL_DEBT_AMOUNT, Number(amount.toString()));
+};
+
+return {
+  doubtfulDebtSelectionChange
+};]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="73B931766AFE4D50A9FD25CB4547D197">
       <oldValue/>
       <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
@@ -1208,6 +1247,46 @@ return { runUpdateInvariants };]]></newValue>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="86F0B1EBE2BC48E3ACF458768D14CC99">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="8D0D32CC819E449D9A08E0459B482963">
+      <oldValue/>
+      <newValue><![CDATA[const PAYMENT = 'payment';
+const DIFFERENCE = 'difference';
+
+const bd = (value) => new BigDecimal(String(value || 0));
+
+// What the payment leaves of the outstanding amount.
+const differenceOf = (outstanding, payment) => Number(bd(outstanding).subtract(bd(payment)).toString());
+
+// Classic OB.APRM.selectionChangePaymentProposalPickAndEdit: a selected line without payment pays its
+// outstanding amount, with no difference left. The grid may have given the line its default payment
+// already, so the difference is computed from the payment the line ends with. A deselected line drops
+// its edits, as Classic discardEdits: no payment, the whole outstanding amount as difference.
+const proposalSelectionChange = (grid, record, state) => {
+  const rowIndex = grid.getRecordIndex(record);
+  if (!state) {
+    grid.setEditValue(rowIndex, DIFFERENCE, differenceOf(record.outstanding, 0));
+    return;
+  }
+  let payment = record.payment;
+  if (bd(payment).compareTo(BigDecimal.prototype.ZERO) === 0) {
+    payment = record.outstanding;
+    grid.setEditValue(rowIndex, PAYMENT, payment);
+  }
+  grid.setEditValue(rowIndex, DIFFERENCE, differenceOf(record.outstanding, payment));
+};
+
+// Classic OB.APRM.onChangePaymentProposalPickAndEditPayment: the difference is what the payment leaves
+// of the outstanding amount.
+const proposalPaymentOnChange = (item, view, form, grid) => {
+  const record = item.record;
+  grid.setEditValue(grid.getRecordIndex(record), DIFFERENCE, differenceOf(record.outstanding, record.payment));
+};
+
+return {
+  proposalSelectionChange,
+  proposalPaymentOnChange
+};]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="8DF818E471394C01A6546A4AB7F5E529">
       <oldValue/>
@@ -3768,6 +3847,14 @@ return { recalculatePermissions };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[Y]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="0777BB0E12EC4D4498EEA16B4C3AE832">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    doubtfulDebtSelectionChange(grid, view, record, state);
+  });
+}]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_PARAMETER_CHANGE" pkRow="0981CFAA3B244E3C8CDF439626D4B352">
       <oldValue/>
       <newValue><![CDATA[(item, view, form) => {
@@ -4003,6 +4090,14 @@ return { recalculatePermissions };]]></newValue>
   };
 
   OB.RemoteCallManager.call(ACTION_HANDLER, { organization: organization }, {}, callback);
+}]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="499D42C5ED7F4244B4F9E306B1F105B0">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    matchFromInvoiceSelectionChange(grid, record, state);
+  });
 }]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="49BD36D0E5BE450989B2D2C08ABD1648">
@@ -4584,6 +4679,15 @@ return { recalculatePermissions };]]></newValue>
   if (form.getItem('trxtype').getValue() === 'BF') {
     form.getItem('depositamt').setValue(0);
   }
+}]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="BC5E638E184C4F3AB36B9DA574E0E8BB">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.setColumnOnChange('payment', proposalPaymentOnChange);
+  grid.onSelectionToggle((record, state) => {
+    proposalSelectionChange(grid, record, state);
+  });
 }]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_PARAMETER_CHANGE" pkRow="C511B1965C2A46C2BD8144DB918CD17B">
