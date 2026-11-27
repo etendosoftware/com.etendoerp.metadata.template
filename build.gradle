@@ -7,7 +7,7 @@
 */
 
 group          = "com.etendoerp"
-version        = "1.2.0"
+version        = "27.1.0"
 description    = "UI template foundation module that provides reusable components, layouts, and configuration templates for the new Etendo interface ecosystem."
 ext.artifact   = "metadata.template"
 ext.repository = "https://repo.futit.cloud/repository/maven-snapshots"
