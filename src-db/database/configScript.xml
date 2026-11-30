@@ -479,6 +479,19 @@ return { ACCOUNTS_PARAM, AMOUNT_PARAM, AMOUNT_COLUMN, state, sumAccountAmount };
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="281FFDFAB31C4394A2EAA73A6F9F3A3F">
+      <oldValue/>
+      <newValue><![CDATA[// Classic OB.Costing.MatchFromInvoiceAmtSelectionChange: a matched landed cost cannot be deselected.
+const matchFromInvoiceSelectionChange = (grid, record, state) => {
+  if (!state && record.matched) {
+    grid.selectRecord(grid.getRecordIndex(record));
+  }
+};
+
+return {
+  matchFromInvoiceSelectionChange
+};]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="2ECF46DAAEEB486EAF79D3594D50DE5F">
       <oldValue/>
       <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
@@ -677,6 +690,125 @@ return { runMovementLineAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="4AD70293357245AB96E59C2CDB43A35D">
+      <oldValue/>
+      <newValue><![CDATA[const UOM_MANAGEMENT = 'UomManagement';
+const MOVEMENT_QUANTITY = 'movementQuantity';
+const OVERISSUE_BIN_HANDLER =
+  'org.openbravo.advpaymentmngt.actionHandler.CheckExistsOverissueBinForRFCShipmentWH';
+const LABEL_NOT_AVAILABLE_STOCK = 'OBUIAPP_RM_NotAvailableStock';
+const LABEL_MORE_THAN_PENDING = 'OBUIAPP_RM_MoreThanPending';
+const LABEL_MORE_THAN_AVAILABLE = 'OBUIAPP_RM_MoreThanAvailable';
+const LABEL_TOO_MUCH_SHIPPED_UOM = 'OBUIAPP_RM_TooMuchShippedInUomManagement';
+
+const ZERO = () => BigDecimal.prototype.ZERO;
+const bd = (value) => new BigDecimal(String(value));
+
+const isUomManagementEnabled = () => OB.PropertyStore.get(UOM_MANAGEMENT) === 'Y';
+
+const showError = (view, label, params) => {
+  view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel(label, params));
+  return false;
+};
+
+// Quantity another selected line of the same order line ships, in the unit of the record (Classic).
+const shippedQtyOf = (record, other) => {
+  const movementQuantity = bd(other.movementQuantity);
+  if (!isUomManagementEnabled() || record.returnedUOM === other.returnedUOM) {
+    return movementQuantity;
+  }
+  const rate = bd(other.rate);
+  if (other.returnedUOM !== other.uOM) {
+    return movementQuantity.multiply(rate);
+  }
+  return movementQuantity.divide(rate);
+};
+
+// Classic calculateAlreadyShippedQtyOnGrid: the pending quantity left by the other selected lines of
+// the same order line, capped by the available quantity.
+const shipQtyOf = (grid, record) => {
+  const shippedQty = grid
+    .getSelectedRecords()
+    .filter((other) => other.orderLine === record.orderLine && other.id !== record.id)
+    .reduce((total, other) => total.add(shippedQtyOf(record, other)), ZERO());
+  const pending = bd(record.pending).subtract(shippedQty);
+  const availableQty = bd(record.availableQty);
+  return Number((pending.compareTo(availableQty) < 0 ? pending : availableQty).toString());
+};
+
+// Classic OB.RM.RMShipmentQtyValidate (the total check only subtracts with UOM management, as Classic).
+const exceedsPendingQty = (grid, record) => {
+  if (!isUomManagementEnabled()) {
+    return false;
+  }
+  let pendingQty = bd(record.pending);
+  for (const other of grid.getSelectedRecords()) {
+    if (other.orderLine === record.orderLine) {
+      pendingQty = pendingQty.subtract(shippedQtyOf(record, other));
+      if (pendingQty.compareTo(ZERO()) < 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+const isOutOfRange = (value, record) =>
+  value === null || value < 0 || value > record.pending || value > record.availableQty;
+
+const shipmentQtyValidate = (item, validator, value, record) => {
+  const view = item.grid.view;
+  if (record.hasOverIssueBin) {
+    view.messageBar.hide();
+    return true;
+  }
+  if (!record.storageBin) {
+    return showError(view, LABEL_NOT_AVAILABLE_STOCK, [record.rMOrderNo]);
+  }
+  if (isOutOfRange(value, record)) {
+    if (record.pending < record.availableQty) {
+      return showError(view, LABEL_MORE_THAN_PENDING, [record.pending]);
+    }
+    return showError(view, LABEL_MORE_THAN_AVAILABLE, [record.availableQty]);
+  }
+  if (exceedsPendingQty(item.grid, record)) {
+    return showError(view, LABEL_TOO_MUCH_SHIPPED_UOM, []);
+  }
+  view.messageBar.hide();
+  return true;
+};
+
+// Classic OB.RM.RMShipmentSelectionChange: a selected line ships what is pending; a stocked line
+// without a bin ships from the overissue bin of the warehouse, when there is one.
+const shipmentSelectionChange = (grid, view, record, state) => {
+  if (!state) {
+    return;
+  }
+  if (record.storageBin || !record.stocked) {
+    grid.setEditValue(grid.getRecordIndex(record), MOVEMENT_QUANTITY, shipQtyOf(grid, record));
+    return;
+  }
+  const warehouseId = view.parentWindow.activeView.getContextInfo(false, true, true, true)
+    .inpmWarehouseId;
+  OB.RemoteCallManager.call(OVERISSUE_BIN_HANDLER, { warehouseId: warehouseId }, {}, (response, data) => {
+    const rowIndex = grid.getRecordIndex(record);
+    if (!data || data.overissueBin === '') {
+      grid.setEditValue(rowIndex, 'hasOverIssueBin', false);
+      showError(view, LABEL_NOT_AVAILABLE_STOCK, [record.rMOrderNo]);
+      return;
+    }
+    grid.setEditValue(rowIndex, MOVEMENT_QUANTITY, shipQtyOf(grid, record));
+    grid.setEditValue(rowIndex, 'hasOverIssueBin', true);
+    grid.setEditValue(rowIndex, 'storageBin$_identifier', data.storageBin$_identifier);
+    grid.setEditValue(rowIndex, 'storageBin', data.overissueBin);
+  });
+};
+
+return {
+  shipmentQtyValidate,
+  shipmentSelectionChange
+};]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="4CE463C04CA0412CAC57EF58FE0F8498">
       <oldValue/>
       <newValue><![CDATA[(() => {})]]></newValue>
@@ -688,6 +820,69 @@ return { runMovementLineAction };]]></newValue>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="4CE463C04CA0412CAC57EF58FE0F8498">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="5E9F9D7EECC24E4FBB2C60840FF613BE">
+      <oldValue/>
+      <newValue><![CDATA[const WAREHOUSE_ENTITY = 'Warehouse';
+const STORAGE_BIN = 'storageBin';
+const LABEL_RECEIVING_MORE_THAN_PENDING = 'OBUIAPP_RM_ReceivingMoreThanPending';
+
+const getHeaderContext = (view) =>
+  view.parentWindow.activeView.getContextInfo(false, true, true, true);
+
+// Classic OB.RM.RMReceiptQtyValidate: the received quantity is positive and not above the pending one.
+const receiptQtyValidate = (item, validator, value, record) => {
+  if (value !== null && value <= record.pending && value > 0) {
+    return true;
+  }
+  item.grid.view.messageBar.setMessage(
+    isc.OBMessageBar.TYPE_ERROR,
+    null,
+    OB.I18N.getLabel(LABEL_RECEIVING_MORE_THAN_PENDING, [record.pending])
+  );
+  return false;
+};
+
+// Classic reads the header auxiliary input ReturnLocator, the return bin of the header warehouse
+// (SELECT m_returnlocator_id FROM m_warehouse WHERE m_warehouse_id = @M_Warehouse_ID@). The new UI
+// context has no auxiliary inputs, so the bin is read from the warehouse, with its identifier.
+const setReturnLocator = (grid, record, warehouseId) => {
+  if (!warehouseId) {
+    return;
+  }
+  OB.Datasource.create({ dataSource: WAREHOUSE_ENTITY }).fetchData(
+    { fieldName: 'id', operator: 'equals', value: warehouseId },
+    (response, data) => {
+      const warehouse = data && data[0];
+      if (!warehouse || !warehouse.returnlocator) {
+        return;
+      }
+      const rowIndex = grid.getRecordIndex(record);
+      grid.setEditValue(rowIndex, STORAGE_BIN + '$_identifier', warehouse['returnlocator$_identifier']);
+      grid.setEditValue(rowIndex, STORAGE_BIN, warehouse.returnlocator);
+    }
+  );
+};
+
+// Classic OB.RM.RMReceiptSelectionChange: a selected line receives its pending quantity in the
+// return bin, with the condition of the goods of the header when the line has none.
+const receiptSelectionChange = (grid, view, record, state) => {
+  if (!state) {
+    return;
+  }
+  const contextInfo = getHeaderContext(view);
+  const rowIndex = grid.getRecordIndex(record);
+  grid.setEditValue(rowIndex, 'receiving', record.pending);
+  if (!record.conditionGoods && contextInfo.inpmConditionGoodsId) {
+    grid.setEditValue(rowIndex, 'conditionGoods', contextInfo.inpmConditionGoodsId);
+  }
+  setReturnLocator(grid, record, contextInfo.inpmWarehouseId);
+};
+
+return {
+  receiptQtyValidate,
+  receiptSelectionChange
+};]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="60F1E2DEB1B544908CDD4CF99ACA80EB">
       <oldValue/>
@@ -749,6 +944,32 @@ return {};]]></newValue>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="71E00A0E964E43AE81C5AFBCDCA5F87C">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="7372662B059D4E01A80E5599B500A2D2">
+      <oldValue/>
+      <newValue><![CDATA[const DOUBTFUL_DEBT_AMOUNT = 'doubtfulDebtAmount';
+const HUNDRED = '100';
+
+const bd = (value) => new BigDecimal(String(value));
+
+// Classic OB.APRM.selectDoubtfulDebtPickAndEdit: a selected invoice takes the percentage of the run of
+// its outstanding amount as doubtful debt, rounded to the currency precision; a deselected one, zero.
+const doubtfulDebtSelectionChange = (grid, view, record, state) => {
+  const rowIndex = grid.getRecordIndex(record);
+  if (!state) {
+    grid.setEditValue(rowIndex, DOUBTFUL_DEBT_AMOUNT, 0);
+    return;
+  }
+  const percentage = view.parentWindow.activeView.getContextInfo(false, true, true, true).inppercentage;
+  const amount = bd(record.outstandingamt)
+    .multiply(bd(percentage))
+    .divide(bd(HUNDRED), record['currency$standardPrecision'], BigDecimal.prototype.ROUND_HALF_UP);
+  grid.setEditValue(rowIndex, DOUBTFUL_DEBT_AMOUNT, Number(amount.toString()));
+};
+
+return {
+  doubtfulDebtSelectionChange
+};]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="73B931766AFE4D50A9FD25CB4547D197">
       <oldValue/>
@@ -1026,6 +1247,46 @@ return { runUpdateInvariants };]]></newValue>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="86F0B1EBE2BC48E3ACF458768D14CC99">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="8D0D32CC819E449D9A08E0459B482963">
+      <oldValue/>
+      <newValue><![CDATA[const PAYMENT = 'payment';
+const DIFFERENCE = 'difference';
+
+const bd = (value) => new BigDecimal(String(value || 0));
+
+// What the payment leaves of the outstanding amount.
+const differenceOf = (outstanding, payment) => Number(bd(outstanding).subtract(bd(payment)).toString());
+
+// Classic OB.APRM.selectionChangePaymentProposalPickAndEdit: a selected line without payment pays its
+// outstanding amount, with no difference left. The grid may have given the line its default payment
+// already, so the difference is computed from the payment the line ends with. A deselected line drops
+// its edits, as Classic discardEdits: no payment, the whole outstanding amount as difference.
+const proposalSelectionChange = (grid, record, state) => {
+  const rowIndex = grid.getRecordIndex(record);
+  if (!state) {
+    grid.setEditValue(rowIndex, DIFFERENCE, differenceOf(record.outstanding, 0));
+    return;
+  }
+  let payment = record.payment;
+  if (bd(payment).compareTo(BigDecimal.prototype.ZERO) === 0) {
+    payment = record.outstanding;
+    grid.setEditValue(rowIndex, PAYMENT, payment);
+  }
+  grid.setEditValue(rowIndex, DIFFERENCE, differenceOf(record.outstanding, payment));
+};
+
+// Classic OB.APRM.onChangePaymentProposalPickAndEditPayment: the difference is what the payment leaves
+// of the outstanding amount.
+const proposalPaymentOnChange = (item, view, form, grid) => {
+  const record = item.record;
+  grid.setEditValue(grid.getRecordIndex(record), DIFFERENCE, differenceOf(record.outstanding, record.payment));
+};
+
+return {
+  proposalSelectionChange,
+  proposalPaymentOnChange
+};]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="8DF818E471394C01A6546A4AB7F5E529">
       <oldValue/>
@@ -3586,6 +3847,14 @@ return { recalculatePermissions };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[Y]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="0777BB0E12EC4D4498EEA16B4C3AE832">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    doubtfulDebtSelectionChange(grid, view, record, state);
+  });
+}]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_PARAMETER_CHANGE" pkRow="0981CFAA3B244E3C8CDF439626D4B352">
       <oldValue/>
       <newValue><![CDATA[(item, view, form) => {
@@ -3821,6 +4090,14 @@ return { recalculatePermissions };]]></newValue>
   };
 
   OB.RemoteCallManager.call(ACTION_HANDLER, { organization: organization }, {}, callback);
+}]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="499D42C5ED7F4244B4F9E306B1F105B0">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    matchFromInvoiceSelectionChange(grid, record, state);
+  });
 }]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="49BD36D0E5BE450989B2D2C08ABD1648">
@@ -4350,6 +4627,15 @@ return { recalculatePermissions };]]></newValue>
   form.getItem('dateacct').setValue(item.getValue());
 }]]></newValue>
     </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="A079FC63513445C1BBD1FAE0B92C59DD">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.setColumnValidator('receiving', receiptQtyValidate);
+  grid.onSelectionToggle((record, state) => {
+    receiptSelectionChange(grid, view, record, state);
+  });
+}]]></newValue>
+    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="A801DA25DEAA404A8C651626CA31B22F">
       <oldValue/>
       <newValue><![CDATA[(grid, view, parameters) => {
@@ -4393,6 +4679,15 @@ return { recalculatePermissions };]]></newValue>
   if (form.getItem('trxtype').getValue() === 'BF') {
     form.getItem('depositamt').setValue(0);
   }
+}]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="BC5E638E184C4F3AB36B9DA574E0E8BB">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.setColumnOnChange('payment', proposalPaymentOnChange);
+  grid.onSelectionToggle((record, state) => {
+    proposalSelectionChange(grid, record, state);
+  });
 }]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_PARAMETER_CHANGE" pkRow="C511B1965C2A46C2BD8144DB918CD17B">
@@ -4762,6 +5057,15 @@ return { recalculatePermissions };]]></newValue>
   if (itemName === PAID_OUT) {
     form.getItem(RECEIVED_IN).setValue(!itemValue);
   }
+}]]></newValue>
+    </columnDataChange>
+    <columnDataChange tablename="OBUIAPP_PARAMETER" columnname="EM_ETMETA_ON_GRID_LOAD" pkRow="FE096E38F377483B830E7DCCDE0956F3">
+      <oldValue/>
+      <newValue><![CDATA[(grid, view, parameters) => {
+  grid.setColumnValidator('movementQuantity', shipmentQtyValidate);
+  grid.onSelectionToggle((record, state) => {
+    shipmentSelectionChange(grid, view, record, state);
+  });
 }]]></newValue>
     </columnDataChange>
   </vector>
