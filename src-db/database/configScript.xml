@@ -4510,6 +4510,12 @@ return { recalculatePermissions };]]></newValue>
     "BusinessPartner",
     "product",
     "c_project",
+    "c_activity",
+    "User1_ID",
+    "User2_ID",
+    "salesRegion",
+    "salesCampaign",
+    "c_costCenter_ID",
     "groupBy",
     "includeZeroFigures",
   ];
