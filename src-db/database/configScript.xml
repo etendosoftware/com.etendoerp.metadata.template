@@ -489,14 +489,6 @@ return { runMovementLineAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="4CE463C04CA0412CAC57EF58FE0F8498">
-      <oldValue/>
-      <newValue><![CDATA[(() => {})]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="4CE463C04CA0412CAC57EF58FE0F8498">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="4CE463C04CA0412CAC57EF58FE0F8498">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
@@ -579,81 +571,6 @@ return { runSiiAction };]]></newValue>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="73B931766AFE4D50A9FD25CB4547D197">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="7DC2C8DC186B4C1DB18E147911950861">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="7DC2C8DC186B4C1DB18E147911950861">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  const productId = view.hookData.recordIds?.[0];
-  if (!productId) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_NoSelectedRecords"), msgType: "error" } };
-  }
-  return await runUpdateInvariants(productId);
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="7DC2C8DC186B4C1DB18E147911950861">
-      <oldValue/>
-      <newValue><![CDATA[// @module-scope
-// Mirrors OB.ProductCharacteristics.execute + isc.UpdateInvariantCharacteristicsPopup
-// (productCharacteristicsProcess.js:23 and :66): fetch the invariant characteristics,
-// let the user pick a value for each from a LIST, post the updates, report, refresh.
-const ACTION_HANDLER = "org.openbravo.client.application.event.UpdateInvariantCharacteristicsHandler";
-
-// SmartClient value maps are { value: label } objects; a LIST field takes [{ value, label }].
-const toRefList = (valueMap) => {
-  if (Array.isArray(valueMap)) return valueMap;
-  return Object.entries(valueMap ?? {}).map(([value, label]) => ({ value, label: String(label) }));
-};
-
-const runUpdateInvariants = async (productId) => {
-  const init = await callAction(ACTION_HANDLER, { productId, action: "INITIALIZE" });
-  const characteristicList = init?.data?.productCharList ?? [];
-
-  const existingProdChValueByCharId = {};
-  const fields = characteristicList.map((characteristic) => {
-    existingProdChValueByCharId[characteristic.id] = characteristic.existingProdChValue;
-    return {
-      id: characteristic.id,
-      name: characteristic.name,
-      inputType: "LIST",
-      refList: toRefList(characteristic.valueMap),
-      defaultValue: characteristic.selectedValue,
-    };
-  });
-
-  const collected = await openDynamicForm({ title: "Update Characteristics", fields });
-  // Cancel: classic closes the popup and posts nothing.
-  if (!collected) return { type: "closeModal" };
-
-  const updatedValues = {};
-  const existingProdChValues = {};
-  for (const item of collected) {
-    updatedValues[item.id] = item.value;
-    existingProdChValues[item.id] = existingProdChValueByCharId[item.id];
-  }
-
-  const response = await callAction(ACTION_HANDLER, {
-    productId,
-    updatedValues,
-    existingProdChValues,
-    action: "UPDATE",
-  });
-
-  const message = response?.data?.message ?? {};
-  return {
-    message: { msgType: message.severity, msgText: message.text },
-    responseActions: [{ refreshGrid: {} }],
-  };
-};
-
-return { runUpdateInvariants };]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="7DC2C8DC186B4C1DB18E147911950861">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
@@ -824,81 +741,6 @@ return { runSiiAction };]]></newValue>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="A5A9B914DEAF4C16B028C9D8A4F39A6F">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="A832A5DA28FB4BB391BDE883E928DFC5">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="A832A5DA28FB4BB391BDE883E928DFC5">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  const recordIds = view.hookData.recordIds ?? [];
-  if (recordIds.length === 0) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_NoSelectedRecords"), msgType: "error" } };
-  }
-  return await runOpenClose(recordIds);
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="A832A5DA28FB4BB391BDE883E928DFC5">
-      <oldValue/>
-      <newValue><![CDATA[// @module-scope
-// Mirrors OB.OpenClose.execute + isc.OpenClosePeriodProcessPopup
-// (periodControlStatus.js:95 and :130): fetch the action combo, ask the user,
-// post the choice, report, refresh.
-const ACTION_HANDLER = "org.openbravo.client.application.event.OpenClosePeriodHandler";
-const ACTION_FIELD = "action";
-
-// SmartClient value maps are { value: label } objects; a LIST field takes
-// [{ value, label }]. Tolerates the array form in case the handler changes.
-const toRefList = (valueMap) => {
-  if (Array.isArray(valueMap)) return valueMap;
-  return Object.entries(valueMap ?? {}).map(([value, label]) => ({ value, label: String(label) }));
-};
-
-const runOpenClose = async (recordIds) => {
-  const combo = await callAction(ACTION_HANDLER, { recordIdList: recordIds, action: "ACTION_COMBO" });
-  const data = combo?.data;
-  if (!data) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_ErrorInProcess"), msgType: "error" } };
-  }
-
-  const refList = toRefList(data.actionComboBox?.valueMap);
-  // Classic sets defaultToFirstOption on the field, so an absent default still
-  // arrives at the dialog preselected.
-  const defaultValue = data.actionComboBox?.defaultValue ?? refList[0]?.value;
-
-  const collected = await openDynamicForm({
-    title: "Process Request",
-    fields: [
-      {
-        name: ACTION_FIELD,
-        inputType: "LIST",
-        refList,
-        defaultValue,
-      },
-    ],
-  });
-  // Cancel: classic closes the popup and posts nothing.
-  if (!collected) return { type: "closeModal" };
-
-  const response = await callAction(ACTION_HANDLER, {
-    closePeriodStepId: data.nextStepId,
-    recordIdList: recordIds,
-    action: collected[0]?.value,
-  });
-
-  const message = response?.data?.message ?? {};
-  return {
-    message: { msgType: message.severity, msgText: message.text },
-    responseActions: [{ refreshGrid: {} }],
-  };
-};
-
-return { runOpenClose };]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="A832A5DA28FB4BB391BDE883E928DFC5">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
@@ -1288,60 +1130,6 @@ return { runSiiAction };]]></newValue>
 }]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="EC673C215BAD4B13875323085B07F95D">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="F1EC1AB61DCD4858BAD3A52BE60006F9">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="F1EC1AB61DCD4858BAD3A52BE60006F9">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  const roles = view.hookData.selectedRecords ?? [];
-  if (roles.length === 0) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_NoSelectedRecords"), msgType: "error" } };
-  }
-  return await recalculatePermissions(roles);
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="F1EC1AB61DCD4858BAD3A52BE60006F9">
-      <oldValue/>
-      <newValue><![CDATA[// @module-scope
-// Mirrors OB.RoleInheritance.recalculatePermissions + .execute
-// (recalculatePermissionsProcess.js:53 and :27).
-const ACTION_HANDLER = "org.openbravo.role.inheritance.RecalculatePermissionsHandler";
-const TITLE_LABEL = "RecalculatePermissions";
-
-// Classic picks one of three labels: template / plain role for a single selection,
-// and a generic one for several. Kept as an if/else rather than chained ternaries.
-const confirmationText = (roles) => {
-  if (roles.length !== 1) return OB.I18N.getLabel("RecalculateMultipleRolesPermissions");
-  const role = roles[0];
-  const label = role.template ? "RecalculateTemplateRolePermissions" : "RecalculateRolePermissions";
-  return OB.I18N.getLabel(label, [role.name]);
-};
-
-const recalculatePermissions = async (roles) => {
-  const confirmed = await confirm(confirmationText(roles), {
-    title: OB.I18N.getLabel(TITLE_LABEL),
-  });
-  if (!confirmed) return { type: "closeModal" };
-
-  const response = await callAction(ACTION_HANDLER, {
-    roles: roles.map((role) => role.id),
-  });
-
-  const message = response?.data?.message ?? {};
-  return {
-    message: { msgType: message.severity, msgTitle: message.title, msgText: message.text },
-    responseActions: [{ refreshGrid: {} }],
-  };
-};
-
-return { recalculatePermissions };]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="F1EC1AB61DCD4858BAD3A52BE60006F9">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
