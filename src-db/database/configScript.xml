@@ -386,51 +386,6 @@ return { runSiiAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="3724E106FE4544F2B4402A1D1AE4E1AC">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="3724E106FE4544F2B4402A1D1AE4E1AC">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  const recordIds = view.hookData.recordIds ?? [];
-  if (recordIds.length === 0) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_NoSelectedRecords"), msgType: "error" } };
-  }
-  return await runMovementLineAction(recordIds);
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="3724E106FE4544F2B4402A1D1AE4E1AC">
-      <oldValue/>
-      <newValue><![CDATA[// @module-scope
-// Mirrors the classic handler body (obwpl-movementline.js:37): confirm, one
-// remote call, the server's message in the banner, then close to refresh the view.
-const ACTION_HANDLER = "org.openbravo.warehouse.pickinglist.MovementLineHandler";
-const CONFIRM_LABEL = "OBWPL_LineRejectConfirm";
-const SERVER_ACTION = "reject";
-
-const runMovementLineAction = async (recordIds) => {
-  // Classic uses the bare isc.confirm(message, callback) form: no title override.
-  if (!(await confirm(OB.I18N.getLabel(CONFIRM_LABEL)))) return { type: "closeModal" };
-
-  const response = await callAction(ACTION_HANDLER, {
-    movementlines: recordIds,
-    action: SERVER_ACTION,
-  });
-
-  const message = response?.data?.message ?? {};
-  return {
-    message: { msgType: message.severity, msgTitle: message.title, msgText: message.text },
-    responseActions: [{ refreshGrid: {} }],
-  };
-};
-
-return { runMovementLineAction };]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="3724E106FE4544F2B4402A1D1AE4E1AC">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="3724E106FE4544F2B4402A1D1AE4E1AC">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
@@ -494,14 +449,6 @@ return { runMovementLineAction };]]></newValue>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="60F1E2DEB1B544908CDD4CF99ACA80EB">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="6DA8E27C96D04E329A7A54007AF2DB55">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="6DA8E27C96D04E329A7A54007AF2DB55">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
@@ -732,14 +679,6 @@ return { runSiiAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="A4008FA053C34DF0ACB814F04948E205">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="A4008FA053C34DF0ACB814F04948E205">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="A5A9B914DEAF4C16B028C9D8A4F39A6F">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
@@ -757,14 +696,6 @@ return { runSiiAction };]]></newValue>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="B5C942145F354ABEBC9F16235D80D776">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="B6F5DE7C02A64E3DB6E770AF56E299E2">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="B6F5DE7C02A64E3DB6E770AF56E299E2">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
@@ -895,51 +826,6 @@ return { runSiiAction };]]></newValue>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="C88AB6CBA1694000AFF5706A31B08AE1">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="CAC397FDDF754A1A8FEE22FDDE8FE2FF">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="CAC397FDDF754A1A8FEE22FDDE8FE2FF">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  const recordIds = view.hookData.recordIds ?? [];
-  if (recordIds.length === 0) {
-    return { error: { msgText: OB.I18N.getLabel("OBUIAPP_NoSelectedRecords"), msgType: "error" } };
-  }
-  return await runMovementLineAction(recordIds);
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_PAYSCRIPT_LOGIC" pkRow="CAC397FDDF754A1A8FEE22FDDE8FE2FF">
-      <oldValue/>
-      <newValue><![CDATA[// @module-scope
-// Mirrors the classic handler body (obwpl-movementline.js:10): confirm, one
-// remote call, the server's message in the banner, then close to refresh the view.
-const ACTION_HANDLER = "org.openbravo.warehouse.pickinglist.MovementLineHandler";
-const CONFIRM_LABEL = "OBWPL_LineCompleteConfirm";
-const SERVER_ACTION = "confirm";
-
-const runMovementLineAction = async (recordIds) => {
-  // Classic uses the bare isc.confirm(message, callback) form: no title override.
-  if (!(await confirm(OB.I18N.getLabel(CONFIRM_LABEL)))) return { type: "closeModal" };
-
-  const response = await callAction(ACTION_HANDLER, {
-    movementlines: recordIds,
-    action: SERVER_ACTION,
-  });
-
-  const message = response?.data?.message ?? {};
-  return {
-    message: { msgType: message.severity, msgTitle: message.title, msgText: message.text },
-    responseActions: [{ refreshGrid: {} }],
-  };
-};
-
-return { runMovementLineAction };]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="CAC397FDDF754A1A8FEE22FDDE8FE2FF">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
