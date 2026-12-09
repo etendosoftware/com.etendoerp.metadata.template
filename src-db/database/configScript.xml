@@ -894,54 +894,6 @@ return { runSiiAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="C580B3B60DA5484387493A74CEB00D13">
-      <oldValue><![CDATA[async (processDefinition, payload) => {
-
-  const result = await callAction("com.etendoerp.psd2.bank.integration.actionhandler.GetConsents",
-    { _topLevel: true, id: payload.recordIds[0] }
-  );
-
-  if (result?.message?.severity === "error") {
-    throw new Error(result.message.text || "GetConsents failed");
-  }
-
-  return {
-    type: "openUrl",
-    url: result.consentUrl,
-    refreshRecord: true,
-    closeModal: true,
-    windowFeatures: `width=${Math.round(screen.width * 0.7)},height=${Math.round(screen.height * 0.7)},left=${Math.round(screen.width * 0.15)},top=${Math.round(screen.height * 0.15)}`
-  };
-}]]></oldValue>
-      <newValue><![CDATA[async (processDefinition, payload) => {
-  // callAction exposes the body nested (`.data`) and spread; accept either form.
-  const response = await callAction("com.etendoerp.psd2.bank.integration.actionhandler.GetConsents",
-    { _topLevel: true, id: payload.recordIds[0] }
-  );
-  const result = response?.data ?? response;
-
-  // Classic: handleMessage(data.message.title, data.message.text, TYPE_ERROR).
-  // Returning the message (rather than throwing) keeps its severity and title.
-  if (result?.message?.severity === "error") {
-    return { message: result.message };
-  }
-  if (!result?.consentUrl) {
-    return { message: { severity: "error", text: "GetConsents returned no consent URL" } };
-  }
-
-  return {
-    type: "openUrl",
-    url: result.consentUrl,
-    refreshRecord: true,
-    closeModal: true,
-    windowFeatures: `width=${Math.round(screen.width * 0.7)},height=${Math.round(screen.height * 0.7)},left=${Math.round(screen.width * 0.15)},top=${Math.round(screen.height * 0.15)}`
-  };
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="C580B3B60DA5484387493A74CEB00D13">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="C88AB6CBA1694000AFF5706A31B08AE1">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
@@ -1109,83 +1061,7 @@ return { runSiiAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="EC673C215BAD4B13875323085B07F95D">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="EC673C215BAD4B13875323085B07F95D">
-      <oldValue/>
-      <newValue><![CDATA[async (process, view) => {
-  // Classic builds this URL on the Classic host itself
-  // (OB.Utilities.getLocationUrlWithoutFragment() + "web/com.etendoerp.openapi/?tag=").
-  // `erpHosted` asks the substrate to do the same, priming a Classic session so
-  // the page can fetch its OpenAPI spec.
-  const name = view.hookData.selectedRecords?.[0]?.name ?? "";
-  return {
-    type: "openUrl",
-    url: `/web/com.etendoerp.openapi/?tag=${encodeURIComponent(name)}`,
-    erpHosted: true,
-    closeModal: true,
-  };
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="EC673C215BAD4B13875323085B07F95D">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_SMFMU_SCAN" pkRow="F1EC1AB61DCD4858BAD3A52BE60006F9">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="F3ABCD40BD0047AF9E76071CF7D3FF04">
-      <oldValue><![CDATA[async (processDefinition, payload) => {
-
-  const result = await callAction("com.etendoerp.psd2.bank.integration.actionhandler.ReconnectConnection",
-    { _topLevel: true, id: payload.recordIds[0] }
-  );
-
-  if (result?.message?.severity === "error") {
-    throw new Error(result.message.text || "Reconnect connection failed");
-  }
-
-  return {
-    type: "openUrl",
-    url: result.reconnectUrl,
-    refreshRecord: true,
-    closeModal: true,
-    windowFeatures: `width=${Math.round(screen.width * 0.7)},height=${Math.round(screen.height * 0.7)},left=${Math.round(screen.width * 0.15)},top=${Math.round(screen.height * 0.15)}`
-  };
-}]]></oldValue>
-      <newValue><![CDATA[async (processDefinition, payload) => {
-  // callAction exposes the body nested (`.data`) and spread; accept either form.
-  const response = await callAction("com.etendoerp.psd2.bank.integration.actionhandler.ReconnectConnection",
-    { _topLevel: true, id: payload.recordIds[0] }
-  );
-  const result = response?.data ?? response;
-
-  // Classic (Reconnect.js:73-81) reports the handler's message and skips the popup
-  // in TWO cases: an error, and a success carrying no reconnectUrl (nothing to
-  // reconnect). Returning the message keeps the server's severity AND title.
-  const message = result?.message;
-  const isError = message?.severity === "error";
-  const isEmptySuccess = message?.severity === "success" && !result?.reconnectUrl;
-  if (isError || isEmptySuccess) {
-    return { message };
-  }
-  if (!result?.reconnectUrl) {
-    return { message: { severity: "error", text: "ReconnectConnection returned no URL" } };
-  }
-
-  return {
-    type: "openUrl",
-    url: result.reconnectUrl,
-    refreshRecord: true,
-    closeModal: true,
-    windowFeatures: `width=${Math.round(screen.width * 0.7)},height=${Math.round(screen.height * 0.7)},left=${Math.round(screen.width * 0.15)},top=${Math.round(screen.height * 0.15)}`
-  };
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="F3ABCD40BD0047AF9E76071CF7D3FF04">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
