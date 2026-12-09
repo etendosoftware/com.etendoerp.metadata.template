@@ -955,39 +955,6 @@ return { runMovementLineAction };]]></newValue>
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
     </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONLOAD" pkRow="DDADF2E25EEF444A80208E681EFF24CD">
-      <oldValue/>
-      <newValue><![CDATA[() => ({ type: "directExecute" })]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_ONPROCESS" pkRow="DDADF2E25EEF444A80208E681EFF24CD">
-      <oldValue/>
-      <newValue><![CDATA[(process, view) => {
-  const selectedRecord = view.hookData.selectedRecords?.[0];
-
-  const screenWidth = window.screen.width;
-  const screenHeight = window.screen.height;
-  const popupWidth = screenWidth * 0.5;
-  const popupHeight = screenHeight * 0.5;
-  const left = (screenWidth - popupWidth) / 2;
-  const upperMargin = (screenHeight - popupHeight) / 2;
-  const windowFeatures = `width=${popupWidth},height=${popupHeight},left=${left},top=${upperMargin}`;
-
-  const state = crypto.randomUUID();
-  const userId = OB.User.id;
-  const etrxOauthProviderId = selectedRecord.id;
-  const encodedState = btoa(JSON.stringify({ state, userId, etrxOauthProviderId }));
-
-  const baseURL = selectedRecord.authorizationEndpoint;
-  const separator = baseURL.includes("?") ? "&" : "?";
-  const url = `${baseURL}${separator}state=${encodedState}`;
-
-  return { type: "openUrl", url, windowFeatures, closeModal: true };
-}]]></newValue>
-    </columnDataChange>
-    <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="DDADF2E25EEF444A80208E681EFF24CD">
-      <oldValue/>
-      <newValue><![CDATA[N]]></newValue>
-    </columnDataChange>
     <columnDataChange tablename="OBUIAPP_PROCESS" columnname="EM_ETMETA_CUSTOM_COMPONENT" pkRow="DF7F70B82C514F639F06495E0B818A53">
       <oldValue/>
       <newValue><![CDATA[N]]></newValue>
