@@ -13,20 +13,24 @@ This module is **required** to run the new Etendo UI:
 
 ---
 
-## Exporting process JavaScript
+## What it delivers
 
-The process scripts of the new UI (`EM_ETMETA_*` columns of `OBUIAPP_PROCESS` and `OBUIAPP_PARAMETER`) are
-delivered by this module as configuration script changes (`src-db/database/configScript.xml`).
+Configuration script changes (`src-db/database/configScript.xml`) on records of other modules:
 
-To export a change:
+- the icons of the menu entries (`AD_MENU.EM_ETMETA_ICON`);
+- the colors of the list values (`AD_REF_LIST.EM_ETMETA_COLOR`);
+- dictionary flags of some processes (`OBUIAPP_PROCESS.EM_SMFMU_SCAN`, `ISCANADDRECORDSTOSELECTOR`).
+
+It delivers **no JavaScript**. The process scripts of the new UI live in the module that owns each process
+(`web/<javaPackage>/newui/`), see
+[Process JavaScript Delivered by Modules](https://github.com/etendosoftware/com.etendorx.workspace-ui/blob/main/docs/process/definition/module-scripts.md).
+
+## Exporting a change
 
 1. Install this module from source and set it **In Development**.
-2. Edit the script in the database.
+2. Change the value in the database.
 3. Run `./gradlew export.config.script`.
 
-The export regenerates the whole file from the **local** database. Entries of processes, parameters or menus that
-belong to bundles not installed locally come out as deletions, and `versionInfo` takes the local core version.
-**Commit only the entries of the rows you changed**; never the deletions or the version change.
-
-Full procedure: [Exporting Process JavaScript](https://github.com/etendosoftware/com.etendorx.workspace-ui/blob/main/docs/process/definition/exporting-process-js.md)
-(`client/docs/process/definition/exporting-process-js.md` in the new UI repository).
+The export regenerates the whole file from the **local** database. Entries of menus or lists that belong to bundles
+not installed locally come out as deletions, and `versionInfo` takes the local core version. **Commit only the
+entries of the rows you changed**; never the deletions or the version change.
